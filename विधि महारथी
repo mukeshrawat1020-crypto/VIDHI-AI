@@ -1,0 +1,34 @@
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import OpenAI from "openai"; // Groq OpenAI-compatible है
+
+dotenv.config();
+const app = express();
+
+// यहाँ अपनी Groq API Key डालें (Render के Environment Variables में)
+const groq = new OpenAI({
+  apiKey: process.env.GROQ_API_KEY,
+  baseURL: "https://api.groq.com", // यह इसे मुफ्त बनाता है
+});
+
+app.use(cors());
+app.use(express.json());
+
+app.post("/api/eagle-query", async (req, res) => {
+  try {
+    const { query } = req.body;
+    const completion = await groq.chat.completions.create({
+      messages: [
+        { role: "system", content: "आप 'विधि महारथी' हैं। भारत के नए कानूनों (BNS, BNSS) पर सटीक हिंदी जानकारी दें।" },
+        { role: "user", content: query }
+      ],
+      model: "llama-3.3-70b-versatile", // यह एक शक्तिशाली और मुफ्त मॉडल है
+    });
+    res.json({ answer: completion.choices[0].message.content });
+  } catch (err) {
+    res.status(500).json({ error: "मुफ्त सेवा अभी व्यस्त है, पुनः प्रयास करें।" });
+  }
+});
+
+app.listen(process.env.PORT || 3000, () => console.log("विधि महारथी Live!"));
